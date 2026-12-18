@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水風指揮中心 - 事件評估</title>
+<style>
+body{font-family:sans-serif;background:#fff;color:#000;margin:20px;max-width:600px}
+h1{font-size:22px;border-bottom:2px solid #000;padding-bottom:8px}
+input{width:100%;padding:10px;font-size:16px;border:1px solid #000;box-sizing:border-box;margin:10px 0}
+button{padding:10px 16px;font-size:16px;background:#000;color:#fff;border:1px solid #000;cursor:pointer}
+button.secondary{background:#fff;color:#000}
+#result{border:1px solid #000;padding:12px;margin:16px 0;min-height:60px}
+#result .level{font-size:32px;font-weight:bold}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #000;padding:8px;text-align:left;font-size:14px}
+.small{font-size:13px;color:#333}
+</style>
+</head>
+<body>
+<h1>水風指揮中心 - 事件評估</h1>
+<label>事件內容</label>
+<input id="eventInput" type="text" placeholder="">
+<button id="evalBtn">評估</button>
+<div id="result">尚未評估</div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h2 style="font-size:18px">歷史評估</h2>
+<button id="clearBtn" class="secondary">一鍵刪除歷史</button>
+</div>
+<table>
+<thead><tr><th>事件</th><th>等級</th><th>評估完成時間</th><th>操作</th></tr></thead>
+<tbody id="history"></tbody>
+</table>
+<p class="small">等級隨機 0-9，只顯示等級，不顯示分數。空白也能評估。</p>
+<script>
+function taipeiTime(){
+  const parts = new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date());
+  const get=t=>parts.find(p=>p.type===t).value;
+  return get('year')+'-'+get('month')+'-'+get('day')+' '+get('hour')+':'+get('minute')+':'+get('second');
+}
+let history = [];
+try{ history = JSON.parse(localStorage.getItem('shuifeng_history')||'[]'); }catch(e){ history=[]; }
+function save(){ localStorage.setItem('shuifeng_history', JSON.stringify(history)); }
+function render(){
+  const tbody=document.getElementById('history');
+  tbody.innerHTML='';
+  history.forEach((h,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td>'+ (h.event||'未輸入') +'</td><td>等級 '+h.level+'</td><td>'+h.time+'</td><td><button data-i="'+i+'">刪除</button></td>';
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('button').forEach(b=>{
+    b.onclick=()=>{ history.splice(parseInt(b.dataset.i),1); save(); render(); };
+  });
+}
+document.getElementById('evalBtn').onclick=()=>{
+  const input=document.getElementById('eventInput');
+  const eventText=input.value;
+  const result=document.getElementById('result');
+  result.innerHTML='評估中...';
+  document.getElementById('evalBtn').disabled=true;
+  setTimeout(()=>{
+    const level=Math.floor(Math.random()*10);
+    const time=taipeiTime();
+    result.innerHTML='<div>等級</div><div class="level">'+level+'</div><div>評估完成時間：'+time+'</div>';
+    history.unshift({event:eventText, level:level, time:time});
+    save(); render();
+    document.getElementById('evalBtn').disabled=false;
+  },1000);
+};
+document.getElementById('clearBtn').onclick=()=>{
+  if(confirm('確定要一次刪除全部歷史評估嗎？')){
+    history=[]; save(); render();
+  }
+};
+render();
+</script>
+</body>
+</html>
